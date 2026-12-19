@@ -1,41 +1,34 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
-//
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Scene actions, declared in the manifest `scene_actions` and registered by
+// index.js with `gladys.onSceneAction(key, ...)`. Throwing fails this action
+// only. Never fire a scene event as a consequence of an action: a scene bound
+// to it would loop.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { getClient, refreshAccount } from './devices/account.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  // Read the account now instead of waiting for the next poll.
+  async refresh_account(gladys, { config }) {
+    logger.info('Scene action refresh_account');
+    const { balance, consumption } = await refreshAccount(gladys, config);
+    return { balance: balance ?? 0, consumption: consumption ?? 0 };
+  },
+
+  // Choose the Hour of Power slot: `slot` is the half-hour interval (1-48).
+  async set_hop_slot(gladys, { fields, config }) {
+    const slot = Number(fields.slot);
+    if (!Number.isInteger(slot) || slot < 1 || slot > 48) {
+      throw new Error(`Invalid Hour of Power slot: ${fields.slot}`);
+    }
+    logger.info(`Scene action set_hop_slot <- ${slot}`);
+    await getClient(config).setHopSlot(slot);
+    // Re-read so the states and the widget show the new slot at once. A
+    // failure here must not hide that the slot was set.
+    await refreshAccount(gladys, config).catch((err) => logger.warn(err.message));
+    return { slot };
   },
 };

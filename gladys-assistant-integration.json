@@ -3,177 +3,752 @@
   "type": "device",
   "name": "Electric Kiwi",
   "description": {
-    "en": "Electric Kiwi provider: account, consumption and Hour of Power slot",
-    "fr": "Intégration Electric Kiwi pour Gladys Assistant.",
-    "de": "Electric Kiwi-Integration für Gladys Assistant.",
-    "es": "Integración de Electric Kiwi para Gladys Assistant."
+    "en": "Electric Kiwi account: balance, consumption and Hour of Power slot",
+    "fr": "Compte Electric Kiwi : solde, consommation et créneau Hour of Power",
+    "de": "Electric Kiwi-Konto: Guthaben, Verbrauch und Hour-of-Power-Zeitfenster",
+    "es": "Cuenta Electric Kiwi: saldo, consumo y franja Hour of Power"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-electric-kiwi:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-electric-kiwi/main/cover.png",
   "categories": ["energy"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Create an application on the Electric Kiwi developer portal, run its OAuth consent once, and paste the client id, secret and refresh token here (see the documentation).",
+        "fr": "Créez une application sur le portail développeur Electric Kiwi, faites son autorisation OAuth une fois, puis collez ici l'identifiant client, le secret et le jeton de rafraîchissement (voir la documentation).",
+        "de": "Erstellen Sie eine Anwendung im Electric-Kiwi-Entwicklerportal, führen Sie die OAuth-Freigabe einmal aus und fügen Sie Client-ID, Secret und Refresh-Token hier ein (siehe Dokumentation).",
+        "es": "Cree una aplicación en el portal de desarrolladores de Electric Kiwi, haga su autorización OAuth una vez y pegue aquí el id de cliente, el secreto y el token de actualización (vea la documentación)."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/gboulvin/gladys-electric-kiwi#readme",
+          "label": {
+            "en": "Documentation",
+            "fr": "Documentation",
+            "de": "Dokumentation",
+            "es": "Documentación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Client id",
+        "fr": "Identifiant client",
+        "de": "Client-ID",
+        "es": "Id de cliente"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "e.g. 1a2b3c",
+        "fr": "ex. 1a2b3c",
+        "de": "z. B. 1a2b3c",
+        "es": "p. ej. 1a2b3c"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "client_secret",
+      "type": "secret",
+      "label": {
+        "en": "Client secret",
+        "fr": "Secret client",
+        "de": "Client-Secret",
+        "es": "Secreto de cliente"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "refresh_token",
+      "type": "secret",
+      "label": {
+        "en": "Refresh token",
+        "fr": "Jeton de rafraîchissement",
+        "de": "Refresh-Token",
+        "es": "Token de actualización"
+      },
+      "description": {
+        "en": "Issued by Electric Kiwi after the OAuth consent. Paste a new one if access is revoked.",
+        "fr": "Délivré par Electric Kiwi après l'autorisation OAuth. Collez-en un nouveau si l'accès est révoqué.",
+        "de": "Wird nach der OAuth-Freigabe von Electric Kiwi ausgestellt. Bei widerrufenem Zugriff einen neuen einfügen.",
+        "es": "Emitido por Electric Kiwi tras la autorización OAuth. Pegue uno nuevo si se revoca el acceso."
+      },
+      "required": true
+    },
+    {
+      "key": "low_balance_threshold",
+      "type": "number",
+      "label": {
+        "en": "Low balance threshold (NZD)",
+        "fr": "Seuil de solde bas (NZD)",
+        "de": "Schwelle für niedriges Guthaben (NZD)",
+        "es": "Umbral de saldo bajo (NZD)"
+      },
+      "description": {
+        "en": "The balance_low scene trigger fires when the balance falls below this amount.",
+        "fr": "Le déclencheur de scène balance_low part quand le solde passe sous ce montant.",
+        "de": "Der Szenen-Auslöser balance_low wird ausgelöst, wenn das Guthaben unter diesen Betrag fällt.",
+        "es": "El disparador de escena balance_low se activa cuando el saldo baja de este importe."
+      },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": 20,
+      "min": 0,
+      "max": 100000
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the account is read, in seconds (5 minutes minimum).",
+        "fr": "Fréquence de lecture du compte, en secondes (5 minutes minimum).",
+        "de": "Wie oft das Konto gelesen wird, in Sekunden (mindestens 5 Minuten).",
+        "es": "Frecuencia de lectura de la cuenta, en segundos (5 minutos como mínimo)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 1800,
+      "min": 300,
+      "max": 86400
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "hop_slot_changed",
+      "label": {
+        "en": "Hour of Power slot changed",
+        "fr": "Créneau Hour of Power modifié",
+        "de": "Hour-of-Power-Zeitfenster geändert",
+        "es": "Franja Hour of Power modificada"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
+      "description": {
+        "en": "The free Hour of Power slot of the account changed.",
+        "fr": "Le créneau gratuit Hour of Power du compte a changé.",
+        "de": "Das kostenlose Hour-of-Power-Zeitfenster des Kontos hat sich geändert.",
+        "es": "La franja gratuita Hour of Power de la cuenta ha cambiado."
+      },
       "variables": [
         {
-          "key": "target",
+          "key": "start",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Slot start",
+            "fr": "Début du créneau",
+            "de": "Beginn des Zeitfensters",
+            "es": "Inicio de la franja"
+          }
+        },
+        {
+          "key": "end",
+          "type": "string",
+          "label": {
+            "en": "Slot end",
+            "fr": "Fin du créneau",
+            "de": "Ende des Zeitfensters",
+            "es": "Fin de la franja"
+          }
+        }
+      ]
+    },
+    {
+      "key": "balance_low",
+      "label": {
+        "en": "Balance low",
+        "fr": "Solde bas",
+        "de": "Guthaben niedrig",
+        "es": "Saldo bajo"
+      },
+      "description": {
+        "en": "The balance fell below the configured threshold.",
+        "fr": "Le solde est passé sous le seuil configuré.",
+        "de": "Das Guthaben ist unter die konfigurierte Schwelle gefallen.",
+        "es": "El saldo bajó del umbral configurado."
+      },
+      "variables": [
+        {
+          "key": "balance",
+          "type": "number",
+          "label": {
+            "en": "Balance (NZD)",
+            "fr": "Solde (NZD)",
+            "de": "Guthaben (NZD)",
+            "es": "Saldo (NZD)"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Threshold (NZD)",
+            "fr": "Seuil (NZD)",
+            "de": "Schwelle (NZD)",
+            "es": "Umbral (NZD)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_account",
+      "label": {
+        "en": "Refresh the account",
+        "fr": "Actualiser le compte",
+        "de": "Konto aktualisieren",
+        "es": "Actualizar la cuenta"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the balance and consumption now.",
+        "fr": "Lit le solde et la consommation maintenant.",
+        "de": "Liest Guthaben und Verbrauch jetzt.",
+        "es": "Lee el saldo y el consumo ahora."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "balance",
+          "type": "number",
+          "label": {
+            "en": "Balance (NZD)",
+            "fr": "Solde (NZD)",
+            "de": "Guthaben (NZD)",
+            "es": "Saldo (NZD)"
+          }
+        },
+        {
+          "key": "consumption",
+          "type": "number",
+          "label": {
+            "en": "Consumption today (kWh)",
+            "fr": "Consommation du jour (kWh)",
+            "de": "Verbrauch heute (kWh)",
+            "es": "Consumo de hoy (kWh)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_hop_slot",
+      "label": {
+        "en": "Set the Hour of Power slot",
+        "fr": "Choisir le créneau Hour of Power",
+        "de": "Hour-of-Power-Zeitfenster festlegen",
+        "es": "Elegir la franja Hour of Power"
+      },
+      "description": {
+        "en": "Choose the start of the free hour of electricity.",
+        "fr": "Choisit le début de l'heure d'électricité gratuite.",
+        "de": "Legt den Beginn der kostenlosen Stunde fest.",
+        "es": "Elige el inicio de la hora de electricidad gratis."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
+          "key": "slot",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Start time",
+            "fr": "Heure de début",
+            "de": "Startzeit",
+            "es": "Hora de inicio"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "1",
+              "label": {
+                "en": "00:00",
+                "fr": "00:00",
+                "de": "00:00",
+                "es": "00:00"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "en": "00:30",
+                "fr": "00:30",
+                "de": "00:30",
+                "es": "00:30"
+              }
+            },
+            {
+              "value": "3",
+              "label": {
+                "en": "01:00",
+                "fr": "01:00",
+                "de": "01:00",
+                "es": "01:00"
+              }
+            },
+            {
+              "value": "4",
+              "label": {
+                "en": "01:30",
+                "fr": "01:30",
+                "de": "01:30",
+                "es": "01:30"
+              }
+            },
+            {
+              "value": "5",
+              "label": {
+                "en": "02:00",
+                "fr": "02:00",
+                "de": "02:00",
+                "es": "02:00"
+              }
+            },
+            {
+              "value": "6",
+              "label": {
+                "en": "02:30",
+                "fr": "02:30",
+                "de": "02:30",
+                "es": "02:30"
+              }
+            },
+            {
+              "value": "7",
+              "label": {
+                "en": "03:00",
+                "fr": "03:00",
+                "de": "03:00",
+                "es": "03:00"
+              }
+            },
+            {
+              "value": "8",
+              "label": {
+                "en": "03:30",
+                "fr": "03:30",
+                "de": "03:30",
+                "es": "03:30"
+              }
+            },
+            {
+              "value": "9",
+              "label": {
+                "en": "04:00",
+                "fr": "04:00",
+                "de": "04:00",
+                "es": "04:00"
+              }
+            },
+            {
+              "value": "10",
+              "label": {
+                "en": "04:30",
+                "fr": "04:30",
+                "de": "04:30",
+                "es": "04:30"
+              }
+            },
+            {
+              "value": "11",
+              "label": {
+                "en": "05:00",
+                "fr": "05:00",
+                "de": "05:00",
+                "es": "05:00"
+              }
+            },
+            {
+              "value": "12",
+              "label": {
+                "en": "05:30",
+                "fr": "05:30",
+                "de": "05:30",
+                "es": "05:30"
+              }
+            },
+            {
+              "value": "13",
+              "label": {
+                "en": "06:00",
+                "fr": "06:00",
+                "de": "06:00",
+                "es": "06:00"
+              }
+            },
+            {
+              "value": "14",
+              "label": {
+                "en": "06:30",
+                "fr": "06:30",
+                "de": "06:30",
+                "es": "06:30"
+              }
+            },
+            {
+              "value": "15",
+              "label": {
+                "en": "07:00",
+                "fr": "07:00",
+                "de": "07:00",
+                "es": "07:00"
+              }
+            },
+            {
+              "value": "16",
+              "label": {
+                "en": "07:30",
+                "fr": "07:30",
+                "de": "07:30",
+                "es": "07:30"
+              }
+            },
+            {
+              "value": "17",
+              "label": {
+                "en": "08:00",
+                "fr": "08:00",
+                "de": "08:00",
+                "es": "08:00"
+              }
+            },
+            {
+              "value": "18",
+              "label": {
+                "en": "08:30",
+                "fr": "08:30",
+                "de": "08:30",
+                "es": "08:30"
+              }
+            },
+            {
+              "value": "19",
+              "label": {
+                "en": "09:00",
+                "fr": "09:00",
+                "de": "09:00",
+                "es": "09:00"
+              }
+            },
+            {
+              "value": "20",
+              "label": {
+                "en": "09:30",
+                "fr": "09:30",
+                "de": "09:30",
+                "es": "09:30"
+              }
+            },
+            {
+              "value": "21",
+              "label": {
+                "en": "10:00",
+                "fr": "10:00",
+                "de": "10:00",
+                "es": "10:00"
+              }
+            },
+            {
+              "value": "22",
+              "label": {
+                "en": "10:30",
+                "fr": "10:30",
+                "de": "10:30",
+                "es": "10:30"
+              }
+            },
+            {
+              "value": "23",
+              "label": {
+                "en": "11:00",
+                "fr": "11:00",
+                "de": "11:00",
+                "es": "11:00"
+              }
+            },
+            {
+              "value": "24",
+              "label": {
+                "en": "11:30",
+                "fr": "11:30",
+                "de": "11:30",
+                "es": "11:30"
+              }
+            },
+            {
+              "value": "25",
+              "label": {
+                "en": "12:00",
+                "fr": "12:00",
+                "de": "12:00",
+                "es": "12:00"
+              }
+            },
+            {
+              "value": "26",
+              "label": {
+                "en": "12:30",
+                "fr": "12:30",
+                "de": "12:30",
+                "es": "12:30"
+              }
+            },
+            {
+              "value": "27",
+              "label": {
+                "en": "13:00",
+                "fr": "13:00",
+                "de": "13:00",
+                "es": "13:00"
+              }
+            },
+            {
+              "value": "28",
+              "label": {
+                "en": "13:30",
+                "fr": "13:30",
+                "de": "13:30",
+                "es": "13:30"
+              }
+            },
+            {
+              "value": "29",
+              "label": {
+                "en": "14:00",
+                "fr": "14:00",
+                "de": "14:00",
+                "es": "14:00"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "14:30",
+                "fr": "14:30",
+                "de": "14:30",
+                "es": "14:30"
+              }
+            },
+            {
+              "value": "31",
+              "label": {
+                "en": "15:00",
+                "fr": "15:00",
+                "de": "15:00",
+                "es": "15:00"
+              }
+            },
+            {
+              "value": "32",
+              "label": {
+                "en": "15:30",
+                "fr": "15:30",
+                "de": "15:30",
+                "es": "15:30"
+              }
+            },
+            {
+              "value": "33",
+              "label": {
+                "en": "16:00",
+                "fr": "16:00",
+                "de": "16:00",
+                "es": "16:00"
+              }
+            },
+            {
+              "value": "34",
+              "label": {
+                "en": "16:30",
+                "fr": "16:30",
+                "de": "16:30",
+                "es": "16:30"
+              }
+            },
+            {
+              "value": "35",
+              "label": {
+                "en": "17:00",
+                "fr": "17:00",
+                "de": "17:00",
+                "es": "17:00"
+              }
+            },
+            {
+              "value": "36",
+              "label": {
+                "en": "17:30",
+                "fr": "17:30",
+                "de": "17:30",
+                "es": "17:30"
+              }
+            },
+            {
+              "value": "37",
+              "label": {
+                "en": "18:00",
+                "fr": "18:00",
+                "de": "18:00",
+                "es": "18:00"
+              }
+            },
+            {
+              "value": "38",
+              "label": {
+                "en": "18:30",
+                "fr": "18:30",
+                "de": "18:30",
+                "es": "18:30"
+              }
+            },
+            {
+              "value": "39",
+              "label": {
+                "en": "19:00",
+                "fr": "19:00",
+                "de": "19:00",
+                "es": "19:00"
+              }
+            },
+            {
+              "value": "40",
+              "label": {
+                "en": "19:30",
+                "fr": "19:30",
+                "de": "19:30",
+                "es": "19:30"
+              }
+            },
+            {
+              "value": "41",
+              "label": {
+                "en": "20:00",
+                "fr": "20:00",
+                "de": "20:00",
+                "es": "20:00"
+              }
+            },
+            {
+              "value": "42",
+              "label": {
+                "en": "20:30",
+                "fr": "20:30",
+                "de": "20:30",
+                "es": "20:30"
+              }
+            },
+            {
+              "value": "43",
+              "label": {
+                "en": "21:00",
+                "fr": "21:00",
+                "de": "21:00",
+                "es": "21:00"
+              }
+            },
+            {
+              "value": "44",
+              "label": {
+                "en": "21:30",
+                "fr": "21:30",
+                "de": "21:30",
+                "es": "21:30"
+              }
+            },
+            {
+              "value": "45",
+              "label": {
+                "en": "22:00",
+                "fr": "22:00",
+                "de": "22:00",
+                "es": "22:00"
+              }
+            },
+            {
+              "value": "46",
+              "label": {
+                "en": "22:30",
+                "fr": "22:30",
+                "de": "22:30",
+                "es": "22:30"
+              }
+            },
+            {
+              "value": "47",
+              "label": {
+                "en": "23:00",
+                "fr": "23:00",
+                "de": "23:00",
+                "es": "23:00"
+              }
+            },
+            {
+              "value": "48",
+              "label": {
+                "en": "23:30",
+                "fr": "23:30",
+                "de": "23:30",
+                "es": "23:30"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "slot",
+          "type": "number",
+          "label": {
+            "en": "Slot number",
+            "fr": "Numéro du créneau",
+            "de": "Nummer des Zeitfensters",
+            "es": "Número de franja"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "electric_kiwi_status",
+      "label": {
+        "en": "Electric Kiwi",
+        "fr": "Electric Kiwi",
+        "de": "Electric Kiwi",
+        "es": "Electric Kiwi"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Balance, consumption today, Hour of Power slot and next billing date.",
+        "fr": "Solde, consommation du jour, créneau Hour of Power et prochaine facture.",
+        "de": "Guthaben, Verbrauch heute, Hour-of-Power-Zeitfenster und nächste Abrechnung.",
+        "es": "Saldo, consumo de hoy, franja Hour of Power y próxima factura."
+      },
+      "icon": "zap",
+      "action_timeout_seconds": 30
     }
-  ]
+  ],
+  "countries": ["NZ"]
 }
